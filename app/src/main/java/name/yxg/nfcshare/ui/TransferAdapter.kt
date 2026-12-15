@@ -94,16 +94,16 @@ class TransferAdapter(
             )
 
             binding.tvDirectionLabel.text = when {
-                isOut && item.status == TransferStatus.FAILED -> "发送失败"
-                isOut -> "我发出的文字"
-                else -> "收到文字"
+                isOut && item.status == TransferStatus.FAILED -> ctx.getString(R.string.label_text_failed)
+                isOut -> ctx.getString(R.string.label_text_out)
+                else -> ctx.getString(R.string.label_text_in)
             }
             binding.tvTextContent.text = item.textContent
 
             binding.btnCopyText.setOnClickListener {
                 val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cm.setPrimaryClip(ClipData.newPlainText("nfc_share", item.textContent))
-                Toast.makeText(ctx, "已复制到剪贴板", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, R.string.toast_copied, Toast.LENGTH_SHORT).show()
             }
 
             val firstUrl = extractFirstUrl(item.textContent)
@@ -113,7 +113,7 @@ class TransferAdapter(
                     try {
                         ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(firstUrl)))
                     } catch (_: Exception) {
-                        Toast.makeText(ctx, "没有找到可打开链接的应用", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(ctx, R.string.toast_no_browser, Toast.LENGTH_SHORT).show()
                     }
                 }
             } else {
@@ -151,8 +151,12 @@ class TransferAdapter(
                 ContextCompat.getColor(ctx, if (isOut) R.color.bg_bubble_out else R.color.bg_page)
             )
 
-            val typeLabel = if (item.type == TransferType.APK) "APK 安装包" else "文件"
-            binding.tvDirectionLabel.text = if (isOut) "我发出的$typeLabel" else "收到的$typeLabel"
+            binding.tvDirectionLabel.text = when {
+                item.type == TransferType.APK && isOut -> ctx.getString(R.string.label_apk_out)
+                item.type == TransferType.APK && !isOut -> ctx.getString(R.string.label_apk_in)
+                isOut -> ctx.getString(R.string.label_file_out)
+                else -> ctx.getString(R.string.label_file_in)
+            }
             binding.tvFileName.text = item.fileName
 
             val totalStr = Formatter.formatFileSize(ctx, item.totalBytes)
@@ -160,7 +164,7 @@ class TransferAdapter(
 
             when (item.status) {
                 TransferStatus.PENDING -> {
-                    binding.tvFileMeta.text = "等待传输 · $totalStr"
+                    binding.tvFileMeta.text = ctx.getString(R.string.meta_pending, totalStr)
                     binding.progressBar.visibility = View.VISIBLE
                     binding.progressBar.progress = 0
                     binding.layoutActions.visibility = View.GONE
@@ -172,20 +176,29 @@ class TransferAdapter(
                     binding.layoutActions.visibility = View.GONE
                 }
                 TransferStatus.DONE -> {
-                    binding.tvFileMeta.text = if (isOut) "已发送 · $totalStr" else "已保存到 Download/NfcShare · $totalStr"
+                    binding.tvFileMeta.text = if (isOut) {
+                        ctx.getString(R.string.meta_sent, totalStr)
+                    } else {
+                        ctx.getString(R.string.meta_saved, totalStr)
+                    }
                     binding.progressBar.visibility = View.GONE
                     binding.layoutActions.visibility = View.VISIBLE
                     binding.btnDeleteFile.setOnClickListener { onDelete(item) }
                     if (!isOut) {
                         binding.btnFileAction.visibility = View.VISIBLE
-                        binding.btnFileAction.text = if (item.type == TransferType.APK) "安装 APK" else "打开文件"
+                        binding.btnFileAction.setText(
+                            if (item.type == TransferType.APK) R.string.btn_install_apk else R.string.btn_open_file
+                        )
                         binding.btnFileAction.setOnClickListener { onOpenOrInstall(item) }
                     } else {
                         binding.btnFileAction.visibility = View.GONE
                     }
                 }
                 TransferStatus.FAILED -> {
-                    binding.tvFileMeta.text = "传输失败：${item.errorMsg ?: "连接中断"}"
+                    binding.tvFileMeta.text = ctx.getString(
+                        R.string.meta_failed,
+                        item.errorMsg ?: ctx.getString(R.string.meta_conn_lost)
+                    )
                     binding.progressBar.visibility = View.GONE
                     binding.layoutActions.visibility = View.VISIBLE
                     binding.btnFileAction.visibility = View.GONE

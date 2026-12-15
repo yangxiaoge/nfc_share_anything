@@ -1,12 +1,108 @@
 <resources>
-    <string name="app_name">碰传</string>
-    <string name="hce_service_desc">NFC 碰一碰快传握手服务</string>
+    <string name="app_name">PengChuan</string>
+    <string name="brand_title">NFC Share</string>
+    <string name="brand_subtitle">Simple · Fast · Secure Share</string>
+    <string name="hce_service_desc">NFC tap-to-share handshake service</string>
     <string name="hce_aid_desc">NFC Share Anything AID</string>
-    <string name="hint_input_text">输入要发送的文字或链接…</string>
-    <string name="btn_send_text">发送文字</string>
-    <string name="btn_pick_file">选文件</string>
-    <string name="btn_pick_apk">选应用(APK)</string>
-    <string name="btn_paste_send">粘贴并发送</string>
-    <string name="btn_touch_send">碰一碰连接</string>
-    <string name="btn_disconnect">断开连接</string>
+
+    <!-- Connection States -->
+    <string name="state_idle">Ready</string>
+    <string name="state_connecting">Connecting</string>
+    <string name="state_connected">Connected</string>
+    <string name="state_transferring">Transferring</string>
+
+    <string name="sub_idle_ready">|  ⚡ Standby to receive on tap</string>
+    <string name="sub_connecting_channel">|  ⚡ Establishing fast link…</string>
+    <string name="sub_connecting_hotspot">|  ⚡ Preparing P2P hotspot…</string>
+    <string name="sub_connecting_tap">|  ⚡ Tap backs of phones together</string>
+    <string name="sub_connected_ready">|  ⚡ Direct link ready · Bidirectional</string>
+    <string name="sub_connected_done">|  ⚡ Transfer done · Connected</string>
+    <string name="sub_disconnected">|  ⚡ Disconnected</string>
+    <string name="sub_error_prefix">|  ⚡ %1$s</string>
+
+    <string name="peer_waiting">Waiting to Connect</string>
+    <string name="peer_waiting_desc">Stay here to receive, or tap below to send</string>
+    <string name="peer_preparing">Preparing Tap</string>
+    <string name="peer_preparing_desc">Just a second…</string>
+    <string name="peer_tap_now">Ready for NFC Tap</string>
+    <string name="peer_tap_now_desc">Keep receiver screen unlocked</string>
+    <string name="peer_tapped_desc">Tapped, establishing high-speed link…</string>
+    <string name="peer_connecting_p2p">Connecting Wi-Fi P2P channel…</string>
+    <string name="peer_retry_tap">Please tap phones again</string>
+    <string name="peer_check_perm">Check permissions &amp; location switch</string>
+    <string name="peer_retry_btn">Tap below to retry</string>
+    <string name="peer_connected_desc">Pick files, apps, or send text anytime</string>
+    <string name="peer_transferring">Transferring</string>
+    <string name="peer_transferring_desc">Transferring data…</string>
+
+    <!-- Buttons & Inputs -->
+    <string name="btn_touch_send">Tap to Connect</string>
+    <string name="btn_cancel_touch">Cancel</string>
+    <string name="btn_disconnect">Disconnect</string>
+    <string name="hint_input_text">Enter text or paste link…</string>
+
+    <!-- Pending Queue -->
+    <string name="pending_title">Queue</string>
+    <string name="pending_count">%1$d queued</string>
+    <string name="pending_badge">Queued</string>
+    <string name="pending_add_more">Add more items</string>
+    <string name="pending_remove_cd">Remove</string>
+    <string name="pending_text_sub">Text/Link · %1$d chars</string>
+    <string name="pending_apk_label">APK Package</string>
+    <string name="pending_file_label">File</string>
+    <string name="pending_local_apk_label">Installed APK</string>
+
+    <!-- Transfer History & Actions -->
+    <string name="history_title">Transfers</string>
+    <string name="history_summary">%1$d items</string>
+    <string name="section_send_methods">Send Via</string>
+    <string name="tile_file_title">Files</string>
+    <string name="tile_file_sub">Photos, videos</string>
+    <string name="tile_app_title">Apps</string>
+    <string name="tile_app_sub">Install APK</string>
+    <string name="tile_clipboard_title">Clipboard</string>
+    <string name="tile_clipboard_sub">Text, links</string>
+    <string name="section_send_text">Send Text or Link</string>
+    <string name="footer_direct_safe">Direct P2P · Fast Transfer</string>
+
+    <!-- Item Cards -->
+    <string name="label_text_out">Sent Text</string>
+    <string name="label_text_in">Received Text</string>
+    <string name="label_text_failed">Send Failed</string>
+    <string name="label_apk_out">Sent APK</string>
+    <string name="label_apk_in">Received APK</string>
+    <string name="label_file_out">Sent File</string>
+    <string name="label_file_in">Received File</string>
+    <string name="btn_copy">Copy</string>
+    <string name="btn_open_url">Open</string>
+    <string name="btn_delete">Delete</string>
+    <string name="btn_install_apk">Install</string>
+    <string name="btn_open_file">Open</string>
+    <string name="meta_pending">Waiting · %1$s</string>
+    <string name="meta_sent">Sent · %1$s</string>
+    <string name="meta_saved">Saved to Download/NfcShare · %1$s</string>
+    <string name="meta_failed">Failed: %1$s</string>
+    <string name="meta_conn_lost">Connection lost</string>
+
+    <!-- App Picker -->
+    <string name="picker_title">Select App (Extract APK)</string>
+    <string name="picker_search_hint">Search app name or package…</string>
+
+    <!-- Dialogs & Toasts -->
+    <string name="perm_dialog_title">Permissions Required</string>
+    <string name="perm_dialog_msg">Nearby Devices or Location permission is required for Wi-Fi Direct transfer.</string>
+    <string name="perm_dialog_grant">Grant</string>
+    <string name="perm_dialog_later">Later</string>
+    <string name="delete_dialog_title">Delete File</string>
+    <string name="delete_dialog_msg">Delete \"%1$s\" and its local file?</string>
+    <string name="toast_copied">Copied to clipboard</string>
+    <string name="toast_no_browser">No app found to open link</string>
+    <string name="toast_no_viewer">No app found to open this file</string>
+    <string name="toast_file_missing">File not found or inaccessible</string>
+    <string name="toast_clipboard_empty">Clipboard is empty</string>
+    <string name="toast_nfc_unsupported">NFC is not supported on this device</string>
+    <string name="toast_nfc_disabled">Please enable NFC in Settings</string>
+    <string name="toast_connected_keep">Connected to %1$s</string>
+    <string name="toast_deleted_both">Deleted file and record</string>
+    <string name="toast_deleted_record">Removed record</string>
 </resources>

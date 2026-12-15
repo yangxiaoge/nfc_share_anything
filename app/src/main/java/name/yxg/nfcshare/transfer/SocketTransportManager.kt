@@ -23,9 +23,11 @@ import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.EOFException
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -33,7 +35,7 @@ import java.net.Socket
 import java.util.UUID
 
 /**
- * 基于 Socket 的双工传输管理器：建立连接后双方均可随时发送文字、任意文件或 APK
+ * 基于 Socket 的高速双工传输管理器：连续流式传输 + 1MB 读写缓冲，消除 FUSE 与分帧开销
  */
 class SocketTransportManager(
     private val context: Context,
@@ -50,11 +52,10 @@ class SocketTransportManager(
         const val FRAME_AUTH: Byte = 1
         const val FRAME_AUTH_ACK: Byte = 2
         const val FRAME_TEXT: Byte = 3
-        const val FRAME_FILE_START: Byte = 4
-        const val FRAME_FILE_CHUNK: Byte = 5
-        const val FRAME_FILE_END: Byte = 6
-        const val CHUNK_SIZE = 256 * 1024
-        const val SOCKET_BUF_SIZE = 512 * 1024
+        const val FRAME_FILE_STREAM: Byte = 4
+        const val IO_BUF_SIZE = 512 * 1024
+        const val FILE_BUF_SIZE = 1024 * 1024
+        const val SOCKET_BUF_SIZE = 1024 * 1024
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -115,8 +116,8 @@ class SocketTransportManager(
                 socket.connect(InetSocketAddress(hostIp, port), 8000)
                 socket.tcpNoDelay = true
 
-                val input = DataInputStream(BufferedInputStream(socket.getInputStream(), CHUNK_SIZE))
-                val output = DataOutputStream(BufferedOutputStream(socket.getOutputStream(), CHUNK_SIZE))
+                val input = DataInputStream(BufferedInputStream(socket.getInputStream(), IO_BUF_SIZE))
+                val output = DataOutputStream(BufferedOutputStream(socket.getOutputStream(), IO_BUF_SIZE))
 
                 output.writeByte(FRAME_AUTH.toInt())
                 output.writeUTF(token)
@@ -143,8 +144,8 @@ class SocketTransportManager(
 
     private suspend fun handleAcceptedClient(client: Socket, localDeviceName: String) {
         try {
-            val input = DataInputStream(BufferedInputStream(client.getInputStream(), CHUNK_SIZE))
-            val output = DataOutputStream(BufferedOutputStream(client.getOutputStream(), CHUNK_SIZE))
+            val input = DataInputStream(BufferedInputStream(client.getInputStream(), IO_BUF_SIZE))
+            val output = DataOutputStream(BufferedOutputStream(client.getOutputStream(), IO_BUF_SIZE))
 
             val type = input.readByte()
             if (type != FRAME_AUTH) {
@@ -208,12 +209,13 @@ class SocketTransportManager(
 
     private suspend fun sendUriInternal(out: DataOutputStream, pending: PendingSendItem.ContentUri) {
         val type = if (pending.isApk) TransferType.APK else TransferType.FILE
+        val exactSize = resolveExactUriSize(pending.uri, pending.sizeBytes)
         var item = TransferItem(
             direction = TransferDirection.OUTGOING,
             type = type,
             fileName = pending.fileName,
             mimeType = pending.mimeType,
-            totalBytes = pending.sizeBytes,
+            totalBytes = exactSize,
             status = TransferStatus.TRANSFERRING
         )
         listener.onTransferUpdated(item)
@@ -222,7 +224,7 @@ class SocketTransportManager(
             val stream = context.contentResolver.openInputStream(pending.uri)
                 ?: throw IllegalStateException("无法读取文件流")
 
-            stream.use { input ->
+            BufferedInputStream(stream, FILE_BUF_SIZE).use { input ->
                 streamFileOut(out, item, input) { updated ->
                     item = updated
                     listener.onTransferUpdated(updated)
@@ -245,7 +247,7 @@ class SocketTransportManager(
         listener.onTransferUpdated(item)
 
         try {
-            FileInputStream(File(pending.filePath)).use { input ->
+            BufferedInputStream(FileInputStream(File(pending.filePath)), FILE_BUF_SIZE).use { input ->
                 streamFileOut(out, item, input) { updated ->
                     item = updated
                     listener.onTransferUpdated(updated)
@@ -256,54 +258,64 @@ class SocketTransportManager(
         }
     }
 
+    private fun resolveExactUriSize(uri: Uri, fallbackSize: Long): Long {
+        if (fallbackSize > 0L) return fallbackSize
+        return try {
+            context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { afd ->
+                if (afd.length > 0L) afd.length else fallbackSize
+            } ?: fallbackSize
+        } catch (_: Exception) {
+            fallbackSize
+        }
+    }
+
+    /**
+     * 单文件在锁内连续写入原始字节流，消除分块头和频繁加解锁开销
+     */
     private suspend fun streamFileOut(
         out: DataOutputStream,
         initialItem: TransferItem,
-        input: java.io.InputStream,
+        input: InputStream,
         onProgress: (TransferItem) -> Unit
     ) {
+        val buffer = ByteArray(IO_BUF_SIZE)
+        var sent = 0L
+        var lastNotifyTime = 0L
+
         writeMutex.withLock {
-            out.writeByte(FRAME_FILE_START.toInt())
+            out.writeByte(FRAME_FILE_STREAM.toInt())
             out.writeUTF(initialItem.id)
             out.writeUTF(initialItem.fileName)
             out.writeUTF(initialItem.mimeType)
             out.writeLong(initialItem.totalBytes)
             out.writeBoolean(initialItem.type == TransferType.APK)
-            out.flush()
-        }
 
-        val buffer = ByteArray(CHUNK_SIZE)
-        var sent = 0L
-        var lastNotifyTime = 0L
-
-        while (true) {
-            val read = input.read(buffer)
-            if (read <= 0) break
-            writeMutex.withLock {
-                out.writeByte(FRAME_FILE_CHUNK.toInt())
-                out.writeUTF(initialItem.id)
-                out.writeInt(read)
+            var remaining = initialItem.totalBytes
+            while (remaining > 0L) {
+                val maxRead = minOf(buffer.size.toLong(), remaining).toInt()
+                val read = input.read(buffer, 0, maxRead)
+                if (read <= 0) break
                 out.write(buffer, 0, read)
-            }
-            sent += read
-            val now = System.currentTimeMillis()
-            if (now - lastNotifyTime >= 120 || sent >= initialItem.totalBytes) {
-                lastNotifyTime = now
-                onProgress(initialItem.copy(transferredBytes = sent))
-            }
-        }
+                sent += read
+                remaining -= read
 
-        writeMutex.withLock {
-            out.writeByte(FRAME_FILE_END.toInt())
-            out.writeUTF(initialItem.id)
+                val now = System.currentTimeMillis()
+                if (now - lastNotifyTime >= 150 || sent >= initialItem.totalBytes) {
+                    lastNotifyTime = now
+                    onProgress(initialItem.copy(transferredBytes = sent))
+                }
+            }
             out.flush()
         }
+
         onProgress(initialItem.copy(transferredBytes = sent, status = TransferStatus.DONE))
     }
 
     private fun startReadLoop(input: DataInputStream) {
         readJob = scope.launch {
-            val incomingFiles = mutableMapOf<String, IncomingFileSession>()
+            val buffer = ByteArray(IO_BUF_SIZE)
+            var activeIncomingItem: TransferItem? = null
+            var activeIncomingOut: OutputStream? = null
             try {
                 while (isActive) {
                     val frameType = input.readByte()
@@ -322,14 +334,16 @@ class SocketTransportManager(
                             )
                         }
 
-                        FRAME_FILE_START -> {
+                        FRAME_FILE_STREAM -> {
                             val id = input.readUTF()
                             val fileName = input.readUTF()
                             val mimeType = input.readUTF()
                             val totalBytes = input.readLong()
                             val isApk = input.readBoolean()
+
                             val target = createSaveTarget(fileName, mimeType)
-                            val item = TransferItem(
+                            val bufferedOut = BufferedOutputStream(target.outputStream, FILE_BUF_SIZE)
+                            var item = TransferItem(
                                 id = id,
                                 direction = TransferDirection.INCOMING,
                                 type = if (isApk) TransferType.APK else TransferType.FILE,
@@ -340,49 +354,46 @@ class SocketTransportManager(
                                 savedUri = target.uri,
                                 savedFilePath = target.filePath
                             )
-                            incomingFiles[id] = IncomingFileSession(item, target.outputStream)
+                            activeIncomingItem = item
+                            activeIncomingOut = bufferedOut
                             listener.onTransferUpdated(item)
-                        }
 
-                        FRAME_FILE_CHUNK -> {
-                            val id = input.readUTF()
-                            val len = input.readInt()
-                            val bytes = ByteArray(len)
-                            input.readFully(bytes)
-                            val session = incomingFiles[id] ?: continue
-                            session.outputStream.write(bytes)
-                            session.receivedBytes += len
-                            val now = System.currentTimeMillis()
-                            if (now - session.lastNotifyTime >= 120 || session.receivedBytes >= session.item.totalBytes) {
-                                session.lastNotifyTime = now
-                                session.item = session.item.copy(transferredBytes = session.receivedBytes)
-                                listener.onTransferUpdated(session.item)
+                            var received = 0L
+                            var lastNotifyTime = 0L
+                            while (received < totalBytes) {
+                                val toRead = minOf(buffer.size.toLong(), totalBytes - received).toInt()
+                                val read = input.read(buffer, 0, toRead)
+                                if (read < 0) throw EOFException("对端提前关闭连接")
+                                bufferedOut.write(buffer, 0, read)
+                                received += read
+                                val now = System.currentTimeMillis()
+                                if (now - lastNotifyTime >= 150 || received >= totalBytes) {
+                                    lastNotifyTime = now
+                                    item = item.copy(transferredBytes = received)
+                                    activeIncomingItem = item
+                                    listener.onTransferUpdated(item)
+                                }
                             }
-                        }
 
-                        FRAME_FILE_END -> {
-                            val id = input.readUTF()
-                            val session = incomingFiles.remove(id) ?: continue
-                            session.outputStream.flush()
-                            session.outputStream.close()
-                            finalizePendingMediaStore(session.item.savedUri)
+                            bufferedOut.flush()
+                            bufferedOut.close()
+                            activeIncomingOut = null
+                            activeIncomingItem = null
+                            finalizePendingMediaStore(item.savedUri)
                             listener.onTransferUpdated(
-                                session.item.copy(
-                                    transferredBytes = session.receivedBytes,
-                                    status = TransferStatus.DONE
-                                )
+                                item.copy(transferredBytes = received, status = TransferStatus.DONE)
                             )
                         }
                     }
                 }
             } catch (e: Exception) {
-                incomingFiles.values.forEach { session ->
-                    try {
-                        session.outputStream.close()
-                    } catch (_: Exception) {
-                    }
+                try {
+                    activeIncomingOut?.close()
+                } catch (_: Exception) {
+                }
+                activeIncomingItem?.let {
                     listener.onTransferUpdated(
-                        session.item.copy(status = TransferStatus.FAILED, errorMsg = e.message)
+                        it.copy(status = TransferStatus.FAILED, errorMsg = e.message)
                     )
                 }
                 listener.onDisconnected("连接已断开")
@@ -394,13 +405,6 @@ class SocketTransportManager(
         val uri: Uri?,
         val filePath: String?,
         val outputStream: OutputStream
-    )
-
-    private class IncomingFileSession(
-        var item: TransferItem,
-        val outputStream: OutputStream,
-        var receivedBytes: Long = 0L,
-        var lastNotifyTime: Long = 0L
     )
 
     private fun createSaveTarget(fileName: String, mimeType: String): SaveTarget {

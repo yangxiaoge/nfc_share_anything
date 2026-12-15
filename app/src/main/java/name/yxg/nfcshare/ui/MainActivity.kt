@@ -90,10 +90,10 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
         } else {
             pendingActionAfterPermission = null
             androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("需要权限才能碰一碰快传")
-                .setMessage("Wi-Fi Direct 极速直连需要「附近设备」或「位置信息」权限，否则无法建立传输通道。")
-                .setPositiveButton("重新授权") { _, _ -> ensureStartupPermissions {} }
-                .setNegativeButton("暂不", null)
+                .setTitle(R.string.perm_dialog_title)
+                .setMessage(R.string.perm_dialog_msg)
+                .setPositiveButton(R.string.perm_dialog_grant) { _, _ -> ensureStartupPermissions {} }
+                .setNegativeButton(R.string.perm_dialog_later, null)
                 .show()
         }
     }
@@ -125,9 +125,9 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
 
         renderConnectionState(
             state = UiConnState.IDLE,
-            subText = "|  ⚡ 待机接收中，随时可被碰",
-            peerName = "等待碰一碰连接",
-            peerDesc = "打开应用即可接收，或点击下方连接发送"
+            subText = getString(R.string.sub_idle_ready),
+            peerName = getString(R.string.peer_waiting),
+            peerDesc = getString(R.string.peer_waiting_desc)
         )
         // 首次打开应用即申请全部必需运行时权限（附近设备/定位、低版本存储），确保立即可用
         ensureStartupPermissions {}
@@ -206,7 +206,7 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
 
         binding.btnRefreshConnection.setOnClickListener {
             if (transportManager.isConnected) {
-                Toast.makeText(this, "当前已与 $connectedPeerName 保持直连", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.toast_connected_keep, connectedPeerName), Toast.LENGTH_SHORT).show()
             } else {
                 cancelTouchConnectFlow()
                 ensureP2pPermissionsThenConnect()
@@ -228,7 +228,7 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             val clipText = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()?.trim()
             if (clipText.isNullOrEmpty()) {
-                Toast.makeText(this, "剪贴板为空", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, R.string.toast_clipboard_empty, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             enqueueOrSend(PendingSendItem.Text(clipText))
@@ -314,9 +314,9 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
     private fun connectToPeerByHandshake(payload: HandshakePayload) {
         renderConnectionState(
             state = UiConnState.CONNECTING,
-            subText = "|  ⚡ 高速通道建立中…",
+            subText = getString(R.string.sub_connecting_channel),
             peerName = payload.deviceName,
-            peerDesc = "正在直连对方 Wi-Fi P2P 通道…"
+            peerDesc = getString(R.string.peer_connecting_p2p)
         )
         p2pConnector.connectByCredentials(
             ssid = payload.ssid,
@@ -332,9 +332,9 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
                     runOnUiThread {
                         renderConnectionState(
                             state = UiConnState.IDLE,
-                            subText = "|  ⚡ $err",
-                            peerName = "等待碰一碰连接",
-                            peerDesc = "请重新碰一碰设备背部"
+                            subText = getString(R.string.sub_error_prefix, err),
+                            peerName = getString(R.string.peer_waiting),
+                            peerDesc = getString(R.string.peer_retry_tap)
                         )
                         Toast.makeText(this@MainActivity, err, Toast.LENGTH_SHORT).show()
                     }
@@ -344,9 +344,9 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
                 runOnUiThread {
                     renderConnectionState(
                         state = UiConnState.IDLE,
-                        subText = "|  ⚡ $err",
-                        peerName = "等待碰一碰连接",
-                        peerDesc = "请检查权限与位置开关后重试"
+                        subText = getString(R.string.sub_error_prefix, err),
+                        peerName = getString(R.string.peer_waiting),
+                        peerDesc = getString(R.string.peer_check_perm)
                     )
                     Toast.makeText(this@MainActivity, err, Toast.LENGTH_SHORT).show()
                 }
@@ -356,11 +356,11 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
 
     private fun startTouchConnectFlow() {
         if (!nfcReader.isNfcSupported()) {
-            Toast.makeText(this, "当前设备不支持 NFC", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.toast_nfc_unsupported, Toast.LENGTH_SHORT).show()
             return
         }
         if (!nfcReader.isNfcEnabled()) {
-            Toast.makeText(this, "请先开启系统 NFC", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.toast_nfc_disabled, Toast.LENGTH_SHORT).show()
             startActivity(Intent(Settings.ACTION_NFC_SETTINGS))
             return
         }
@@ -368,9 +368,9 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
         isPreparingTouch = true
         renderConnectionState(
             state = UiConnState.CONNECTING,
-            subText = "|  ⚡ 正在准备 P2P 热点…",
-            peerName = "准备碰一碰连接",
-            peerDesc = "请稍候 1 秒…"
+            subText = getString(R.string.sub_connecting_hotspot),
+            peerName = getString(R.string.peer_preparing),
+            peerDesc = getString(R.string.peer_preparing_desc)
         )
 
         val (port, token) = transportManager.startServer(Build.MODEL)
@@ -388,9 +388,9 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
                     if (!isPreparingTouch) return@runOnUiThread
                     renderConnectionState(
                         state = UiConnState.CONNECTING,
-                        subText = "|  ⚡ 请将手机背部轻触对方手机",
-                        peerName = "等待 NFC 碰一碰",
-                        peerDesc = "对方只需打开本应用并亮屏解锁"
+                        subText = getString(R.string.sub_connecting_tap),
+                        peerName = getString(R.string.peer_tap_now),
+                        peerDesc = getString(R.string.peer_tap_now_desc)
                     )
                     nfcReader.startReading(
                         payloadProvider = { currentHandshakePayload },
@@ -399,9 +399,9 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
                                 isPreparingTouch = false
                                 renderConnectionState(
                                     state = UiConnState.CONNECTING,
-                                    subText = "|  ⚡ 高速通道建立中…",
+                                    subText = getString(R.string.sub_connecting_channel),
                                     peerName = peerName,
-                                    peerDesc = "已碰触，等待建立高速连接…"
+                                    peerDesc = getString(R.string.peer_tapped_desc)
                                 )
                             }
                         },
@@ -418,9 +418,9 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
                     isPreparingTouch = false
                     renderConnectionState(
                         state = UiConnState.IDLE,
-                        subText = "|  ⚡ $err",
-                        peerName = "等待碰一碰连接",
-                        peerDesc = "点击下方按钮可重试连接"
+                        subText = getString(R.string.sub_error_prefix, err),
+                        peerName = getString(R.string.peer_waiting),
+                        peerDesc = getString(R.string.peer_retry_btn)
                     )
                     Toast.makeText(this@MainActivity, err, Toast.LENGTH_LONG).show()
                 }
@@ -435,9 +435,9 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
         transportManager.release()
         renderConnectionState(
             state = UiConnState.IDLE,
-            subText = "|  ⚡ 待机接收中，随时可被碰",
-            peerName = "等待碰一碰连接",
-            peerDesc = "打开应用即可接收，或点击下方连接发送"
+            subText = getString(R.string.sub_idle_ready),
+            peerName = getString(R.string.peer_waiting),
+            peerDesc = getString(R.string.peer_waiting_desc)
         )
     }
 
@@ -449,9 +449,9 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
         p2pConnector.disconnect()
         renderConnectionState(
             state = UiConnState.IDLE,
-            subText = "|  ⚡ 已断开，恢复待机接收",
-            peerName = "等待碰一碰连接",
-            peerDesc = "打开应用即可接收，或点击下方连接发送"
+            subText = getString(R.string.sub_disconnected),
+            peerName = getString(R.string.peer_waiting),
+            peerDesc = getString(R.string.peer_waiting_desc)
         )
     }
 
@@ -469,7 +469,7 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
             return
         }
         binding.cardPendingQueue.visibility = View.VISIBLE
-        binding.tvPendingCount.text = "待发送 ${pendingQueue.size} 项 >"
+        binding.tvPendingCount.text = getString(R.string.pending_count, pendingQueue.size)
         binding.layoutPendingList.removeAllViews()
 
         val inflater = LayoutInflater.from(this)
@@ -478,18 +478,18 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
             when (pending) {
                 is PendingSendItem.Text -> {
                     itemBinding.tvPendingTitle.text = pending.content
-                    itemBinding.tvPendingSub.text = "文字/链接 · ${pending.content.length} 字符"
+                    itemBinding.tvPendingSub.text = getString(R.string.pending_text_sub, pending.content.length)
                 }
                 is PendingSendItem.ContentUri -> {
                     itemBinding.tvPendingTitle.text = pending.fileName
                     val sizeStr = Formatter.formatFileSize(this, pending.sizeBytes)
-                    val kind = if (pending.isApk) "APK 安装包" else "文件"
+                    val kind = getString(if (pending.isApk) R.string.pending_apk_label else R.string.pending_file_label)
                     itemBinding.tvPendingSub.text = "$sizeStr · $kind"
                 }
                 is PendingSendItem.LocalApk -> {
                     itemBinding.tvPendingTitle.text = pending.displayFileName
                     val sizeStr = Formatter.formatFileSize(this, pending.sizeBytes)
-                    itemBinding.tvPendingSub.text = "$sizeStr · 本机应用 APK"
+                    itemBinding.tvPendingSub.text = "$sizeStr · ${getString(R.string.pending_local_apk_label)}"
                 }
             }
             itemBinding.btnRemovePending.setOnClickListener {
@@ -515,10 +515,10 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
             UiConnState.TRANSFERRING -> R.color.primary
         }
         val stateLabel = when (state) {
-            UiConnState.IDLE -> "未发现设备"
-            UiConnState.CONNECTING -> "正在连接"
-            UiConnState.CONNECTED -> "已连接"
-            UiConnState.TRANSFERRING -> "正在传输"
+            UiConnState.IDLE -> getString(R.string.state_idle)
+            UiConnState.CONNECTING -> getString(R.string.state_connecting)
+            UiConnState.CONNECTED -> getString(R.string.state_connected)
+            UiConnState.TRANSFERRING -> getString(R.string.state_transferring)
         }
 
         val color = ContextCompat.getColor(this, colorRes)
@@ -535,7 +535,7 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
 
         binding.btnConnectionAction.text = when {
             transportManager.isConnected -> getString(R.string.btn_disconnect)
-            isPreparingTouch -> "取消碰一碰"
+            isPreparingTouch -> getString(R.string.btn_cancel_touch)
             else -> getString(R.string.btn_touch_send)
         }
     }
@@ -612,7 +612,7 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
             FileProvider.getUriForFile(this, "${packageName}.fileprovider", File(path))
         }
         if (targetUri == null) {
-            Toast.makeText(this, "文件不存在或无法访问", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.toast_file_missing, Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -630,7 +630,7 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
         try {
             startActivity(viewIntent)
         } catch (_: Exception) {
-            Toast.makeText(this, "没有找到可打开此类文件的应用", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.toast_no_viewer, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -645,9 +645,9 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
         }
 
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("删除文件")
-            .setMessage("确定删除「${item.fileName}」及本地文件吗？")
-            .setPositiveButton("删除") { _, _ ->
+            .setTitle(R.string.delete_dialog_title)
+            .setMessage(getString(R.string.delete_dialog_msg, item.fileName))
+            .setPositiveButton(R.string.btn_delete) { _, _ ->
                 var deleted = false
                 try {
                     item.savedUri?.let { uri ->
@@ -661,11 +661,11 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
                 removeRecordFromList(item.id)
                 Toast.makeText(
                     this,
-                    if (deleted) "已删除文件和记录" else "已移除记录",
+                    if (deleted) R.string.toast_deleted_both else R.string.toast_deleted_record,
                     Toast.LENGTH_SHORT
                 ).show()
             }
-            .setNegativeButton("取消", null)
+            .setNegativeButton(R.string.btn_cancel_touch, null)
             .show()
     }
 
@@ -674,7 +674,7 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
         if (adapter.itemCount == 0) {
             binding.cardTransferHistory.visibility = View.GONE
         } else {
-            binding.tvTransferSummary.text = "共 ${adapter.itemCount} 条"
+            binding.tvTransferSummary.text = getString(R.string.history_summary, adapter.itemCount)
         }
     }
 
@@ -685,9 +685,9 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
             nfcReader.stopReading()
             renderConnectionState(
                 state = UiConnState.CONNECTED,
-                subText = "|  ⚡ 直连已就绪 · 可双向互传",
+                subText = getString(R.string.sub_connected_ready),
                 peerName = peerName,
-                peerDesc = "选文件、应用或直接发文字即可秒传"
+                peerDesc = getString(R.string.peer_connected_desc)
             )
             flushPendingQueue()
         }
@@ -699,9 +699,9 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
             connectedPeerName = ""
             renderConnectionState(
                 state = UiConnState.IDLE,
-                subText = "|  ⚡ ${reason ?: "连接已断开"}",
-                peerName = "等待碰一碰连接",
-                peerDesc = "打开应用即可接收，或点击下方连接发送"
+                subText = reason?.let { getString(R.string.sub_error_prefix, it) } ?: getString(R.string.sub_disconnected),
+                peerName = getString(R.string.peer_waiting),
+                peerDesc = getString(R.string.peer_waiting_desc)
             )
         }
     }
@@ -710,7 +710,7 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
         runOnUiThread {
             binding.cardTransferHistory.visibility = View.VISIBLE
             adapter.upsertItem(item)
-            binding.tvTransferSummary.text = "共 ${adapter.itemCount} 条"
+            binding.tvTransferSummary.text = getString(R.string.history_summary, adapter.itemCount)
 
             if (item.status == TransferStatus.TRANSFERRING && item.totalBytes > 0) {
                 val now = System.currentTimeMillis()
@@ -730,17 +730,17 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
                 renderConnectionState(
                     state = UiConnState.TRANSFERRING,
                     subText = "|  ⚡ $currentSpeedText${item.progressPercent}%",
-                    peerName = connectedPeerName.ifBlank { "高速传输中" },
-                    peerDesc = item.fileName.ifBlank { "正在收发数据…" }
+                    peerName = connectedPeerName.ifBlank { getString(R.string.peer_transferring) },
+                    peerDesc = item.fileName.ifBlank { getString(R.string.peer_transferring_desc) }
                 )
             } else if (item.status == TransferStatus.DONE && transportManager.isConnected) {
                 lastSpeedTime = 0L
                 lastSpeedBytes = 0L
                 renderConnectionState(
                     state = UiConnState.CONNECTED,
-                    subText = "|  ⚡ 传输完成 · 保持直连中",
-                    peerName = connectedPeerName.ifBlank { "已连接设备" },
-                    peerDesc = "选文件、应用或直接发文字即可秒传"
+                    subText = getString(R.string.sub_connected_done),
+                    peerName = connectedPeerName.ifBlank { getString(R.string.state_connected) },
+                    peerDesc = getString(R.string.peer_connected_desc)
                 )
             }
         }

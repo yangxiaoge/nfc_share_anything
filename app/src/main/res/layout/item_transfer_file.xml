@@ -74,7 +74,7 @@
                     android:layout_height="34dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="删除"
+                    android:text="@string/btn_delete"
                     android:textColor="#DC2626"
                     android:textSize="12sp" />
 
@@ -86,7 +86,7 @@
                     android:layout_marginStart="6dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="打开"
+                    android:text="@string/btn_open_file"
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>

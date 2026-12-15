@@ -183,6 +183,25 @@ class WifiP2pConnector(private val context: Context) {
             .enablePersistentMode(false)
             .build()
 
+        // 连接前先清理可能残留的旧 P2P Group，避免偶发 ERROR(0)
+        mgr.removeGroup(ch, object : WifiP2pManager.ActionListener {
+            override fun onSuccess() {
+                doConnectWithConfig(mgr, ch, config, onError)
+            }
+
+            override fun onFailure(reason: Int) {
+                doConnectWithConfig(mgr, ch, config, onError)
+            }
+        })
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun doConnectWithConfig(
+        mgr: WifiP2pManager,
+        ch: WifiP2pManager.Channel,
+        config: WifiP2pConfig,
+        onError: (String) -> Unit
+    ) {
         mgr.connect(ch, config, object : WifiP2pManager.ActionListener {
             override fun onSuccess() {
                 // 等待 WIFI_P2P_CONNECTION_CHANGED_ACTION 回调确认链路就绪

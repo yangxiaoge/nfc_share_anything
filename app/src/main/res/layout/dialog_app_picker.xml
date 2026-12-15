@@ -8,7 +8,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="选择要发送的应用 (提取 APK)"
+        android:text="@string/picker_title"
         android:textColor="@color/text_primary"
         android:textSize="16sp"
         android:textStyle="bold" />
@@ -19,7 +19,7 @@
         android:layout_height="40dp"
         android:layout_marginTop="10dp"
         android:background="@drawable/bg_input_box"
-        android:hint="搜索应用名称或包名…"
+        android:hint="@string/picker_search_hint"
         android:paddingHorizontal="12dp"
         android:singleLine="true"
         android:textSize="13sp" />

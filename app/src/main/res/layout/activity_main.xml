@@ -27,7 +27,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="碰一碰传一切"
+                android:text="@string/brand_title"
                 android:textColor="@color/text_primary"
                 android:textSize="23sp"
                 android:textStyle="bold" />
@@ -36,7 +36,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="简单 · 快速 · 安全的设备互传"
+                android:text="@string/brand_subtitle"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -103,7 +103,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
-                            android:text="未发现设备"
+                            android:text="@string/state_idle"
                             android:textColor="@color/status_ready"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -116,7 +116,7 @@
                             android:layout_weight="1"
                             android:ellipsize="end"
                             android:singleLine="true"
-                            android:text="|  ⚡ 待机接收中，随时可被碰"
+                            android:text="@string/sub_idle_ready"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -153,7 +153,7 @@
                                 android:id="@+id/tvPeerName"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="等待碰一碰连接"
+                                android:text="@string/peer_waiting"
                                 android:textColor="@color/text_primary"
                                 android:textSize="16sp"
                                 android:textStyle="bold" />
@@ -163,7 +163,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="打开应用即可接收，或点击下方连接发送"
+                                android:text="@string/peer_waiting_desc"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="12sp" />
                         </LinearLayout>
@@ -254,7 +254,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
-                            android:text="待发送内容"
+                            android:text="@string/pending_title"
                             android:textColor="@color/text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -299,7 +299,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
-                            android:text="还可以添加更多内容"
+                            android:text="@string/pending_add_more"
                             android:textColor="@color/text_secondary"
                             android:textSize="13sp" />
 
@@ -343,7 +343,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="传输记录"
+                            android:text="@string/history_title"
                             android:textColor="@color/text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -383,7 +383,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="选择发送方式"
+                    android:text="@string/section_send_methods"
                     android:textColor="@color/text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -426,7 +426,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="文件"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/tile_file_title"
                             android:textColor="@color/text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -435,7 +437,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="图片、视频等"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/tile_file_sub"
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -473,7 +477,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="应用"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/tile_app_title"
                             android:textColor="@color/text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -482,7 +488,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="安装包 APK"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/tile_app_sub"
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -519,7 +527,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="剪贴板"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/tile_clipboard_title"
                             android:textColor="@color/text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -528,7 +538,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="文字、链接"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/tile_clipboard_sub"
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -569,7 +581,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
-                            android:text="发送文字或链接"
+                            android:text="@string/section_send_text"
                             android:textColor="@color/text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -588,7 +600,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:background="@drawable/bg_input_box"
-                            android:hint="输入文字或粘贴链接…"
+                            android:hint="@string/hint_input_text"
                             android:inputType="textMultiLine"
                             android:maxLines="4"
                             android:minHeight="44dp"
@@ -632,7 +644,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:text="设备间直连 · 快速传输"
+                    android:text="@string/footer_direct_safe"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
