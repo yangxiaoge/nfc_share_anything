@@ -557,10 +557,46 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
         binding.pbConnecting.visibility = if (state == UiConnState.CONNECTING) View.VISIBLE else View.GONE
         binding.pbConnectLinear.visibility = if (showProgress) View.VISIBLE else View.GONE
 
-        binding.btnConnectionAction.text = when {
-            transportManager.isConnected -> getString(R.string.btn_disconnect)
-            isPreparingTouch -> getString(R.string.btn_cancel_touch)
-            else -> getString(R.string.btn_touch_send)
+        applyConnectionButtonStyle(state)
+    }
+
+    /**
+     * 为“碰一碰连接 / 取消碰一碰 / 断开连接”提供鲜明的颜色与图标区分
+     */
+    private fun applyConnectionButtonStyle(state: UiConnState) {
+        val btn = binding.btnConnectionAction
+        when {
+            transportManager.isConnected || state == UiConnState.CONNECTED || state == UiConnState.TRANSFERRING -> {
+                // 已连接 / 传输中：浅红底 + 红字，明确表示“已连上，点此断开”
+                btn.text = getString(R.string.btn_disconnect)
+                btn.backgroundTintList = ColorStateList.valueOf(0xFFFEF2F2.toInt())
+                btn.strokeColor = ColorStateList.valueOf(0xFFFCA5A5.toInt())
+                btn.strokeWidth = (1.2f * resources.displayMetrics.density).toInt()
+                btn.setTextColor(0xFFDC2626.toInt())
+                btn.setIconResource(R.drawable.ic_close_small)
+                btn.iconTint = ColorStateList.valueOf(0xFFDC2626.toInt())
+            }
+            isPreparingTouch || state == UiConnState.CONNECTING -> {
+                // 准备碰一碰 / 连接中：浅橙底 + 橙字，明确表示“等待碰触中，点此取消”
+                btn.text = getString(R.string.btn_cancel_touch)
+                btn.backgroundTintList = ColorStateList.valueOf(0xFFFFF7ED.toInt())
+                btn.strokeColor = ColorStateList.valueOf(0xFFFCD34D.toInt())
+                btn.strokeWidth = (1.2f * resources.displayMetrics.density).toInt()
+                btn.setTextColor(0xFFD97706.toInt())
+                btn.setIconResource(R.drawable.ic_close_small)
+                btn.iconTint = ColorStateList.valueOf(0xFFD97706.toInt())
+            }
+            else -> {
+                // 待机状态：实心主题蓝 + 白字，突出主引导动作“碰一碰连接”
+                btn.text = getString(R.string.btn_touch_send)
+                val primaryColor = ContextCompat.getColor(this, R.color.primary)
+                btn.backgroundTintList = ColorStateList.valueOf(primaryColor)
+                btn.strokeColor = ColorStateList.valueOf(primaryColor)
+                btn.strokeWidth = 0
+                btn.setTextColor(0xFFFFFFFF.toInt())
+                btn.setIconResource(R.drawable.ic_nfc_waves)
+                btn.iconTint = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+            }
         }
     }
 
