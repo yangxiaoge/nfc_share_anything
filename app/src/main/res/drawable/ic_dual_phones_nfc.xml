@@ -1,0 +1,38 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="98dp"
+    android:viewportWidth="120"
+    android:viewportHeight="98">
+    <!-- 背景光晕（留足顶部边距避免裁切） -->
+    <path
+        android:fillColor="#DCE8FF"
+        android:fillAlpha="0.55"
+        android:pathData="M60,12 A40,40 0 1,0 60,92 A40,40 0 1,0 60,12 Z" />
+    <!-- 顶部信号波纹 -->
+    <path
+        android:strokeColor="#2563EB"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:pathData="M47,26 Q60,16 73,26" />
+    <path
+        android:strokeColor="#3B82F6"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M51,32 Q60,25 69,32" />
+    <!-- 左侧手机 -->
+    <path
+        android:fillColor="#3B82F6"
+        android:pathData="M31,38 L51,42 C53.2,42.4 54.6,44.5 54.2,46.7 L47.5,83.5 C47.1,85.7 45,87.1 42.8,86.7 L22.8,82.7 C20.6,82.3 19.2,80.2 19.6,78 L26.3,41.2 C26.7,39 28.8,37.6 31,38 Z" />
+    <path
+        android:fillColor="#60A5FA"
+        android:fillAlpha="0.45"
+        android:pathData="M32.5,42 L49.5,45.3 L43.8,76.5 L26.8,73.2 Z" />
+    <!-- 右侧手机 -->
+    <path
+        android:fillColor="#6366F1"
+        android:pathData="M69,42 L89,38 C91.2,37.6 93.3,39 93.7,41.2 L100.4,78 C100.8,80.2 99.4,82.3 97.2,82.7 L77.2,86.7 C75,87.1 72.9,85.7 72.5,83.5 L65.8,46.7 C65.4,44.5 66.8,42.4 69,42 Z" />
+    <path
+        android:fillColor="#A5B4FC"
+        android:fillAlpha="0.45"
+        android:pathData="M70.5,45.3 L87.5,42 L93.2,73.2 L76.2,76.5 Z" />
+</vector>

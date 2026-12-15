@@ -1,0 +1,93 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 顶部 NFC 信号波纹（位于安全区 20..88 内） -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M43,28 Q54,20 65,28" />
+    <path
+        android:strokeColor="#E0F2FE"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M46.5,33 Q54,27 61.5,33" />
+
+    <!-- 左侧手机外框（深蓝描边 + 亮蓝屏幕） -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M31,37 L48.5,40.5 C50.5,40.9 51.8,42.8 51.4,44.8 L46,72 C45.6,74 43.7,75.3 41.7,74.9 L24.2,71.4 C22.2,71 20.9,69.1 21.3,67.1 L26.7,39.9 C27.1,37.9 29,36.6 31,37 Z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M31.6,39.4 L47.4,42.5 C48.4,42.7 49.1,43.7 48.9,44.7 L44.1,69 C43.9,70 42.9,70.7 41.9,70.5 L26.1,67.4 C25.1,67.2 24.4,66.2 24.6,65.2 L29.4,40.9 C29.6,39.9 30.6,39.2 31.6,39.4 Z" />
+
+    <!-- 右侧手机外框（深蓝描边 + 紫蓝屏幕） -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M59.5,40.5 L77,37 C79,36.6 80.9,37.9 81.3,39.9 L86.7,67.1 C87.1,69.1 85.8,71 83.8,71.4 L66.3,74.9 C64.3,75.3 62.4,74 62,72 L56.6,44.8 C56.2,42.8 57.5,40.9 59.5,40.5 Z" />
+    <path
+        android:fillColor="#818CF8"
+        android:pathData="M60.6,42.5 L76.4,39.4 C77.4,39.2 78.4,39.9 78.6,40.9 L83.4,65.2 C83.6,66.2 82.9,67.2 81.9,67.4 L66.1,70.5 C65.1,70.7 64.1,70 63.9,69 L59.1,44.7 C58.9,43.7 59.6,42.7 60.6,42.5 Z" />
+
+    <!-- 碰触点白色星芒高光 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.92"
+        android:pathData="M54,37 L55.3,40.7 L59,42 L55.3,43.3 L54,47 L52.7,43.3 L49,42 L52.7,40.7 Z" />
+
+    <!-- 左手机向右分享箭头 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31.5,58 C32.2,54.5 34.8,52.8 38.2,52.8 L38.2,50.5 L42.8,54.5 L38.2,58.5 L38.2,56.2 C35.8,56.2 33.7,57 31.5,58 Z" />
+
+    <!-- 右手机向左接收箭头 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M76.5,58 C75.8,54.5 73.2,52.8 69.8,52.8 L69.8,50.5 L65.2,54.5 L69.8,58.5 L69.8,56.2 C72.2,56.2 74.3,57 76.5,58 Z" />
+
+    <!-- 底部白色流光弧线 -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.75"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round"
+        android:pathData="M24,69 Q54,79 84,65" />
+
+    <!-- 底部四色功能小卡片：文档(蓝)、图片(绿)、APK(紫)、链接(橙) -->
+    <!-- 1. 蓝文档 -->
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M28,73 L36,73 C37.1,73 38,73.9 38,75 L38,83 C38,84.1 37.1,85 36,85 L28,85 C26.9,85 26,84.1 26,83 L26,75 C26,73.9 26.9,73 28,73 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M29,77 L35,77 L35,78.4 L29,78.4 Z M29,80 L33.5,80 L33.5,81.4 L29,81.4 Z" />
+
+    <!-- 2. 绿图片 -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M43,74 L51,74 C52.1,74 53,74.9 53,76 L53,84 C53,85.1 52.1,86 51,86 L43,86 C41.9,86 41,85.1 41,84 L41,76 C41,74.9 41.9,74 43,74 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M43.5,83 L46,79.5 L48,81.8 L49.5,80.2 L51,83 Z" />
+
+    <!-- 3. 紫 APK -->
+    <path
+        android:fillColor="#7C3AED"
+        android:pathData="M58,74 L66,74 C67.1,74 68,74.9 68,76 L68,84 C68,85.1 67.1,86 66,86 L58,86 C56.9,86 56,85.1 56,84 L56,76 C56,74.9 56.9,74 58,74 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M59.5,79.5 C59.5,78.1 60.6,77 62,77 C63.4,77 64.5,78.1 64.5,79.5 Z M59.2,80.2 L64.8,80.2 L64.8,83.5 L59.2,83.5 Z" />
+
+    <!-- 4. 橙链接 -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M73,72 L81,72 C82.1,72 83,72.9 83,74 L83,82 C83,83.1 82.1,84 81,84 L73,84 C71.9,84 71,83.1 71,82 L71,74 C71,72.9 71.9,72 73,72 Z" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M74.5,79.5 L79.5,76.5" />
+</vector>

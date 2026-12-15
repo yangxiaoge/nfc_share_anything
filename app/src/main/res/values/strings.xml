@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">碰传</string>
+    <string name="hce_service_desc">NFC 碰一碰快传握手服务</string>
+    <string name="hce_aid_desc">NFC Share Anything AID</string>
+    <string name="hint_input_text">输入要发送的文字或链接…</string>
+    <string name="btn_send_text">发送文字</string>
+    <string name="btn_pick_file">选文件</string>
+    <string name="btn_pick_apk">选应用(APK)</string>
+    <string name="btn_paste_send">粘贴并发送</string>
+    <string name="btn_touch_send">碰一碰连接</string>
+    <string name="btn_disconnect">断开连接</string>
+</resources>
