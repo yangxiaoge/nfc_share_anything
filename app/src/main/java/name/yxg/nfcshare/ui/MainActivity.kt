@@ -153,19 +153,20 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
     }
 
     private fun applySystemBarInsets() {
-        val headerBaseTop = binding.layoutBrandHeader.paddingTop
         val contentBaseBottom = binding.layoutMainContent.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
             val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val topInset = maxOf(sysBars.top, cutout.top)
             val bottomInset = maxOf(sysBars.bottom, imeInsets.bottom)
 
-            binding.layoutBrandHeader.setPadding(
-                binding.layoutBrandHeader.paddingLeft,
-                headerBaseTop + sysBars.top,
-                binding.layoutBrandHeader.paddingRight,
-                binding.layoutBrandHeader.paddingBottom
-            )
+            val spacerLp = binding.viewStatusBarSpacer.layoutParams
+            if (spacerLp.height != topInset) {
+                spacerLp.height = topInset
+                binding.viewStatusBarSpacer.layoutParams = spacerLp
+            }
+
             binding.layoutMainContent.setPadding(
                 binding.layoutMainContent.paddingLeft,
                 binding.layoutMainContent.paddingTop,
