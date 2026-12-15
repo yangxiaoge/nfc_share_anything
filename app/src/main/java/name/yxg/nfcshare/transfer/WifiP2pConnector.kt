@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.NetworkInfo
+import android.net.wifi.WifiManager
 import android.net.wifi.p2p.WifiP2pConfig
 import android.net.wifi.p2p.WifiP2pInfo
 import android.net.wifi.p2p.WifiP2pManager
@@ -77,16 +78,23 @@ class WifiP2pConnector(private val context: Context) {
     ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             try {
-                // 优先尝试 5GHz 频段建组，可将吞吐从 ~4MB/s 提升至 15~40MB/s
+                // 若当前已连 Wi-Fi，优先与 STA 同频点建组（SCC 单信道并发），避免 MCC 异信道切换导致速率剧烈抖动
                 val suffix = java.util.UUID.randomUUID().toString().replace("-", "").take(6).uppercase()
                 val ssid = "DIRECT-NS-$suffix"
                 val passphrase = java.util.UUID.randomUUID().toString().replace("-", "").take(12)
-                val config = WifiP2pConfig.Builder()
+                val staFreq = getConnectedStaFrequency()
+                val builder = WifiP2pConfig.Builder()
                     .setNetworkName(ssid)
                     .setPassphrase(passphrase)
-                    .setGroupOperatingBand(WifiP2pConfig.GROUP_OWNER_BAND_5GHZ)
                     .enablePersistentMode(false)
-                    .build()
+
+                if (staFreq > 0) {
+                    builder.setGroupOperatingFrequency(staFreq)
+                } else {
+                    builder.setGroupOperatingBand(WifiP2pConfig.GROUP_OWNER_BAND_5GHZ)
+                }
+
+                val config = builder.build()
 
                 mgr.createGroup(ch, config, object : WifiP2pManager.ActionListener {
                     override fun onSuccess() {
@@ -95,7 +103,7 @@ class WifiP2pConnector(private val context: Context) {
                     }
 
                     override fun onFailure(reason: Int) {
-                        // 若当前设备/地区信道不支持 5GHz P2P，自动降级为系统默认建组
+                        // 若指定频点/5GHz 建组失败，自动降级为系统默认建组
                         doCreateDefaultGroup(mgr, ch, onGroupReady, onError)
                     }
                 })
@@ -105,6 +113,17 @@ class WifiP2pConnector(private val context: Context) {
             }
         }
         doCreateDefaultGroup(mgr, ch, onGroupReady, onError)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun getConnectedStaFrequency(): Int {
+        return try {
+            val wifiMgr = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            val freq = wifiMgr?.connectionInfo?.frequency ?: -1
+            if (freq > 2400) freq else -1
+        } catch (_: Exception) {
+            -1
+        }
     }
 
     @SuppressLint("MissingPermission")

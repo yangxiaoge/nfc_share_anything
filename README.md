@@ -10,6 +10,14 @@
 
 ---
 
+## 📱 效果预览
+
+| 发送端（实时进度与速率） | 接收端（实时进度与保存） |
+| :---: | :---: |
+| <img src="docs/screenshots/sender_transferring.png" width="280" alt="发送端截图" /> | <img src="docs/screenshots/receiver_transferring.png" width="280" alt="接收端截图" /> |
+
+---
+
 ## ✨ 核心特性
 
 1. **普通签名即可运行，无需 Root / 系统签名**
