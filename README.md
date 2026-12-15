@@ -1,4 +1,4 @@
-# 碰传 (NFC Share Anything)
+# 碰传 (TapShare)
 
 **简体中文** | [English](README_EN.md)
 

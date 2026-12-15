@@ -50,8 +50,8 @@ class TransferAdapter(
                 notifyItemChanged(index)
             }
         } else {
-            items.add(item)
-            notifyItemInserted(items.size - 1)
+            items.add(0, item)
+            notifyItemInserted(0)
         }
     }
 

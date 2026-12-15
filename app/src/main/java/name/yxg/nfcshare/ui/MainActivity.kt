@@ -157,6 +157,9 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
         val contentBaseBottom = binding.layoutMainContent.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val bottomInset = maxOf(sysBars.bottom, imeInsets.bottom)
+
             binding.layoutBrandHeader.setPadding(
                 binding.layoutBrandHeader.paddingLeft,
                 headerBaseTop + sysBars.top,
@@ -167,8 +170,14 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
                 binding.layoutMainContent.paddingLeft,
                 binding.layoutMainContent.paddingTop,
                 binding.layoutMainContent.paddingRight,
-                contentBaseBottom + sysBars.bottom
+                contentBaseBottom + bottomInset
             )
+
+            if (imeInsets.bottom > 0 && binding.etMessage.hasFocus()) {
+                binding.scrollMain.post {
+                    binding.scrollMain.fullScroll(View.FOCUS_DOWN)
+                }
+            }
             insets
         }
     }
