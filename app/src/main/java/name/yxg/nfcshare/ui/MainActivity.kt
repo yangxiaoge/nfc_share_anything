@@ -565,8 +565,8 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
      */
     private fun applyConnectionButtonStyle(state: UiConnState) {
         val btn = binding.btnConnectionAction
-        when {
-            transportManager.isConnected || state == UiConnState.CONNECTED || state == UiConnState.TRANSFERRING -> {
+        when (state) {
+            UiConnState.CONNECTED, UiConnState.TRANSFERRING -> {
                 // 已连接 / 传输中：浅红底 + 红字，明确表示“已连上，点此断开”
                 btn.text = getString(R.string.btn_disconnect)
                 btn.backgroundTintList = ColorStateList.valueOf(0xFFFEF2F2.toInt())
@@ -576,7 +576,7 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
                 btn.setIconResource(R.drawable.ic_close_small)
                 btn.iconTint = ColorStateList.valueOf(0xFFDC2626.toInt())
             }
-            isPreparingTouch || state == UiConnState.CONNECTING -> {
+            UiConnState.CONNECTING -> {
                 // 准备碰一碰 / 连接中：浅橙底 + 橙字，明确表示“等待碰触中，点此取消”
                 btn.text = getString(R.string.btn_cancel_touch)
                 btn.backgroundTintList = ColorStateList.valueOf(0xFFFFF7ED.toInt())
@@ -586,7 +586,7 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
                 btn.setIconResource(R.drawable.ic_close_small)
                 btn.iconTint = ColorStateList.valueOf(0xFFD97706.toInt())
             }
-            else -> {
+            UiConnState.IDLE -> {
                 // 待机状态：实心主题蓝 + 白字，突出主引导动作“碰一碰连接”
                 btn.text = getString(R.string.btn_touch_send)
                 val primaryColor = ContextCompat.getColor(this, R.color.primary)

@@ -526,6 +526,7 @@ class SocketTransportManager(
                         it.copy(status = TransferStatus.FAILED, errorMsg = e.message)
                     )
                 }
+                closeConnectionOnly()
                 listener.onDisconnected("连接已断开")
             }
         }
