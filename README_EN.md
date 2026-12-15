@@ -14,7 +14,7 @@ An Android tap-to-share application built with **Native NFC (HCE + ReaderMode) +
 
 | Sender (Live Progress & Speed) | Receiver (Live Progress & Save) |
 | :---: | :---: |
-| <img src="docs/screenshots/sender_transferring.png" width="280" alt="Sender Screenshot" /> | <img src="docs/screenshots/receiver_transferring.png" width="280" alt="Receiver Screenshot" /> |
+| <img src="docs/screenshots/sender_transferring.jpg" width="280" alt="Sender Screenshot" /> | <img src="docs/screenshots/receiver_transferring.png" width="280" alt="Receiver Screenshot" /> |
 
 ---
 

@@ -14,7 +14,7 @@
 
 | 发送端（实时进度与速率） | 接收端（实时进度与保存） |
 | :---: | :---: |
-| <img src="docs/screenshots/sender_transferring.png" width="280" alt="发送端截图" /> | <img src="docs/screenshots/receiver_transferring.png" width="280" alt="接收端截图" /> |
+| <img src="docs/screenshots/sender_transferring.jpg" width="280" alt="发送端截图" /> | <img src="docs/screenshots/receiver_transferring.png" width="280" alt="接收端截图" /> |
 
 ---
 
