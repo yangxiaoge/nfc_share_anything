@@ -192,6 +192,8 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
             onDelete = { item -> deleteTransferItem(item) }
         )
         binding.rvTransfers.layoutManager = LinearLayoutManager(this)
+        // 关闭默认 ItemAnimator，彻底消除进度刷新时的闪烁
+        binding.rvTransfers.itemAnimator = null
         binding.rvTransfers.adapter = adapter
     }
 

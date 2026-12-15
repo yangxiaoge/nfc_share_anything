@@ -36,13 +36,19 @@ class TransferAdapter(
     private companion object {
         const val VIEW_TEXT = 1
         const val VIEW_FILE = 2
+        const val PAYLOAD_PROGRESS = "progress"
     }
 
     fun upsertItem(item: TransferItem) {
         val index = items.indexOfFirst { it.id == item.id }
         if (index >= 0) {
+            val prev = items[index]
             items[index] = item
-            notifyItemChanged(index)
+            if (prev.status == TransferStatus.TRANSFERRING && item.status == TransferStatus.TRANSFERRING) {
+                notifyItemChanged(index, PAYLOAD_PROGRESS)
+            } else {
+                notifyItemChanged(index)
+            }
         } else {
             items.add(item)
             notifyItemInserted(items.size - 1)
@@ -78,6 +84,18 @@ class TransferAdapter(
             is TextViewHolder -> holder.bind(item)
             is FileViewHolder -> holder.bind(item)
         }
+    }
+
+    override fun onBindViewHolder(
+        holder: RecyclerView.ViewHolder,
+        position: Int,
+        payloads: MutableList<Any>
+    ) {
+        if (payloads.contains(PAYLOAD_PROGRESS) && holder is FileViewHolder) {
+            holder.bindProgressOnly(items[position])
+            return
+        }
+        super.onBindViewHolder(holder, position, payloads)
     }
 
     class TextViewHolder(
@@ -142,6 +160,14 @@ class TransferAdapter(
         private val onOpenOrInstall: (TransferItem) -> Unit,
         private val onDelete: (TransferItem) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
+
+        fun bindProgressOnly(item: TransferItem) {
+            val ctx = binding.root.context
+            val totalStr = Formatter.formatFileSize(ctx, item.totalBytes)
+            val sentStr = Formatter.formatFileSize(ctx, item.transferredBytes)
+            binding.tvFileMeta.text = "$sentStr / $totalStr (${item.progressPercent}%)"
+            binding.progressBar.progress = item.progressPercent
+        }
 
         fun bind(item: TransferItem) {
             val ctx = binding.root.context

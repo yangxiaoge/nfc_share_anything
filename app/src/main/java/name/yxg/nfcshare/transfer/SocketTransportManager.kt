@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -14,6 +15,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeout
 import name.yxg.nfcshare.model.PendingSendItem
 import name.yxg.nfcshare.model.TransferDirection
 import name.yxg.nfcshare.model.TransferItem
@@ -32,10 +34,12 @@ import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.security.MessageDigest
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 基于 Socket 的高速双工传输管理器：连续流式传输 + 1MB 读写缓冲，消除 FUSE 与分帧开销
+ * 基于 Socket 的双工高速传输管理器：支持单通道偏移量协商断点续传 + 1MB 缓冲
  */
 class SocketTransportManager(
     private val context: Context,
@@ -52,14 +56,27 @@ class SocketTransportManager(
         const val FRAME_AUTH: Byte = 1
         const val FRAME_AUTH_ACK: Byte = 2
         const val FRAME_TEXT: Byte = 3
-        const val FRAME_FILE_STREAM: Byte = 4
+        const val FRAME_FILE_REQ: Byte = 4
+        const val FRAME_FILE_ACK: Byte = 5
+        const val FRAME_FILE_DATA: Byte = 6
         const val IO_BUF_SIZE = 512 * 1024
         const val FILE_BUF_SIZE = 1024 * 1024
         const val SOCKET_BUF_SIZE = 1024 * 1024
     }
 
+    private data class IncomingMeta(
+        val id: String,
+        val partFile: File,
+        val fileName: String,
+        val mimeType: String,
+        val totalBytes: Long,
+        val isApk: Boolean
+    )
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writeMutex = Mutex()
+    private val pendingResumeAcks = ConcurrentHashMap<String, CompletableDeferred<Long>>()
+    private val incomingMetas = ConcurrentHashMap<String, IncomingMeta>()
 
     private var serverSocket: ServerSocket? = null
     private var activeSocket: Socket? = null
@@ -67,6 +84,10 @@ class SocketTransportManager(
     private var acceptJob: Job? = null
     private var readJob: Job? = null
     private var expectedToken: String = ""
+
+    private val resumeDir: File by lazy {
+        File(context.cacheDir, "nfc_resume").apply { if (!exists()) mkdirs() }
+    }
 
     val isConnected: Boolean
         get() = activeSocket?.isConnected == true && activeSocket?.isClosed == false
@@ -221,11 +242,13 @@ class SocketTransportManager(
         listener.onTransferUpdated(item)
 
         try {
+            val offset = negotiateResumeOffset(out, item)
             val stream = context.contentResolver.openInputStream(pending.uri)
                 ?: throw IllegalStateException("无法读取文件流")
 
             BufferedInputStream(stream, FILE_BUF_SIZE).use { input ->
-                streamFileOut(out, item, input) { updated ->
+                skipInputBytes(input, offset)
+                streamFileFromOffset(out, item, input, offset) { updated ->
                     item = updated
                     listener.onTransferUpdated(updated)
                 }
@@ -247,14 +270,60 @@ class SocketTransportManager(
         listener.onTransferUpdated(item)
 
         try {
-            BufferedInputStream(FileInputStream(File(pending.filePath)), FILE_BUF_SIZE).use { input ->
-                streamFileOut(out, item, input) { updated ->
-                    item = updated
-                    listener.onTransferUpdated(updated)
+            val offset = negotiateResumeOffset(out, item)
+            FileInputStream(File(pending.filePath)).use { rawStream ->
+                if (offset > 0L) {
+                    rawStream.channel.position(offset)
+                }
+                BufferedInputStream(rawStream, FILE_BUF_SIZE).use { input ->
+                    streamFileFromOffset(out, item, input, offset) { updated ->
+                        item = updated
+                        listener.onTransferUpdated(updated)
+                    }
                 }
             }
         } catch (e: Exception) {
             listener.onTransferUpdated(item.copy(status = TransferStatus.FAILED, errorMsg = e.message))
+        }
+    }
+
+    /**
+     * 向接收端询问该文件的已接收断点偏移量
+     */
+    private suspend fun negotiateResumeOffset(out: DataOutputStream, item: TransferItem): Long {
+        val ackDeferred = CompletableDeferred<Long>()
+        pendingResumeAcks[item.id] = ackDeferred
+        val fileKey = buildFileKey(item.fileName, item.totalBytes)
+
+        try {
+            writeMutex.withLock {
+                out.writeByte(FRAME_FILE_REQ.toInt())
+                out.writeUTF(item.id)
+                out.writeUTF(fileKey)
+                out.writeUTF(item.fileName)
+                out.writeUTF(item.mimeType)
+                out.writeLong(item.totalBytes)
+                out.writeBoolean(item.type == TransferType.APK)
+                out.flush()
+            }
+            return withTimeout(10_000L) { ackDeferred.await() }
+        } finally {
+            pendingResumeAcks.remove(item.id)
+        }
+    }
+
+    private fun skipInputBytes(input: InputStream, offset: Long) {
+        var remaining = offset
+        val discard = ByteArray(64 * 1024)
+        while (remaining > 0L) {
+            val skipped = input.skip(remaining)
+            if (skipped > 0L) {
+                remaining -= skipped
+            } else {
+                val read = input.read(discard, 0, minOf(discard.size.toLong(), remaining).toInt())
+                if (read <= 0) break
+                remaining -= read
+            }
         }
     }
 
@@ -270,27 +339,31 @@ class SocketTransportManager(
     }
 
     /**
-     * 单文件在锁内连续写入原始字节流，消除分块头和频繁加解锁开销
+     * 从断点偏移量开始连续流式写入剩余字节
      */
-    private suspend fun streamFileOut(
+    private suspend fun streamFileFromOffset(
         out: DataOutputStream,
         initialItem: TransferItem,
         input: InputStream,
+        offset: Long,
         onProgress: (TransferItem) -> Unit
     ) {
         val buffer = ByteArray(IO_BUF_SIZE)
-        var sent = 0L
+        var sent = offset
+        val remainingTotal = (initialItem.totalBytes - offset).coerceAtLeast(0L)
         var lastNotifyTime = 0L
 
-        writeMutex.withLock {
-            out.writeByte(FRAME_FILE_STREAM.toInt())
-            out.writeUTF(initialItem.id)
-            out.writeUTF(initialItem.fileName)
-            out.writeUTF(initialItem.mimeType)
-            out.writeLong(initialItem.totalBytes)
-            out.writeBoolean(initialItem.type == TransferType.APK)
+        if (offset > 0L) {
+            onProgress(initialItem.copy(transferredBytes = offset))
+        }
 
-            var remaining = initialItem.totalBytes
+        writeMutex.withLock {
+            out.writeByte(FRAME_FILE_DATA.toInt())
+            out.writeUTF(initialItem.id)
+            out.writeLong(offset)
+            out.writeLong(remainingTotal)
+
+            var remaining = remainingTotal
             while (remaining > 0L) {
                 val maxRead = minOf(buffer.size.toLong(), remaining).toInt()
                 val read = input.read(buffer, 0, maxRead)
@@ -334,40 +407,88 @@ class SocketTransportManager(
                             )
                         }
 
-                        FRAME_FILE_STREAM -> {
+                        FRAME_FILE_REQ -> {
                             val id = input.readUTF()
+                            val fileKey = input.readUTF()
                             val fileName = input.readUTF()
                             val mimeType = input.readUTF()
                             val totalBytes = input.readLong()
                             val isApk = input.readBoolean()
 
-                            val target = createSaveTarget(fileName, mimeType)
-                            val bufferedOut = BufferedOutputStream(target.outputStream, FILE_BUF_SIZE)
-                            var item = TransferItem(
+                            val partFile = File(resumeDir, "$fileKey.part")
+                            val offset = if (partFile.exists() && partFile.length() in 1L until totalBytes) {
+                                partFile.length()
+                            } else {
+                                if (partFile.exists()) partFile.delete()
+                                0L
+                            }
+
+                            incomingMetas[id] = IncomingMeta(
                                 id = id,
-                                direction = TransferDirection.INCOMING,
-                                type = if (isApk) TransferType.APK else TransferType.FILE,
+                                partFile = partFile,
                                 fileName = fileName,
                                 mimeType = mimeType,
                                 totalBytes = totalBytes,
-                                status = TransferStatus.TRANSFERRING,
-                                savedUri = target.uri,
-                                savedFilePath = target.filePath
+                                isApk = isApk
+                            )
+
+                            scope.launch {
+                                val out = dataOut ?: return@launch
+                                writeMutex.withLock {
+                                    out.writeByte(FRAME_FILE_ACK.toInt())
+                                    out.writeUTF(id)
+                                    out.writeLong(offset)
+                                    out.flush()
+                                }
+                            }
+                        }
+
+                        FRAME_FILE_ACK -> {
+                            val id = input.readUTF()
+                            val offset = input.readLong()
+                            pendingResumeAcks[id]?.complete(offset)
+                        }
+
+                        FRAME_FILE_DATA -> {
+                            val id = input.readUTF()
+                            val offset = input.readLong()
+                            val remaining = input.readLong()
+                            val meta = incomingMetas.remove(id)
+                                ?: throw IllegalStateException("未找到文件元数据")
+
+                            val append = offset > 0L && meta.partFile.exists() && meta.partFile.length() == offset
+                            val bufferedOut = BufferedOutputStream(
+                                FileOutputStream(meta.partFile, append),
+                                FILE_BUF_SIZE
+                            )
+
+                            var item = TransferItem(
+                                id = id,
+                                direction = TransferDirection.INCOMING,
+                                type = if (meta.isApk) TransferType.APK else TransferType.FILE,
+                                fileName = meta.fileName,
+                                mimeType = meta.mimeType,
+                                totalBytes = meta.totalBytes,
+                                transferredBytes = offset,
+                                status = TransferStatus.TRANSFERRING
                             )
                             activeIncomingItem = item
                             activeIncomingOut = bufferedOut
                             listener.onTransferUpdated(item)
 
-                            var received = 0L
+                            var received = offset
+                            var left = remaining
                             var lastNotifyTime = 0L
-                            while (received < totalBytes) {
-                                val toRead = minOf(buffer.size.toLong(), totalBytes - received).toInt()
+                            while (left > 0L) {
+                                val toRead = minOf(buffer.size.toLong(), left).toInt()
                                 val read = input.read(buffer, 0, toRead)
                                 if (read < 0) throw EOFException("对端提前关闭连接")
                                 bufferedOut.write(buffer, 0, read)
                                 received += read
+                                left -= read
+
                                 val now = System.currentTimeMillis()
-                                if (now - lastNotifyTime >= 150 || received >= totalBytes) {
+                                if (now - lastNotifyTime >= 150 || received >= meta.totalBytes) {
                                     lastNotifyTime = now
                                     item = item.copy(transferredBytes = received)
                                     activeIncomingItem = item
@@ -379,18 +500,27 @@ class SocketTransportManager(
                             bufferedOut.close()
                             activeIncomingOut = null
                             activeIncomingItem = null
-                            finalizePendingMediaStore(item.savedUri)
+
+                            val saved = movePartToPublicDownload(meta.partFile, meta.fileName, meta.mimeType)
                             listener.onTransferUpdated(
-                                item.copy(transferredBytes = received, status = TransferStatus.DONE)
+                                item.copy(
+                                    transferredBytes = received,
+                                    status = TransferStatus.DONE,
+                                    savedUri = saved.first,
+                                    savedFilePath = saved.second
+                                )
                             )
                         }
                     }
                 }
             } catch (e: Exception) {
                 try {
+                    activeIncomingOut?.flush()
                     activeIncomingOut?.close()
                 } catch (_: Exception) {
                 }
+                pendingResumeAcks.values.forEach { it.cancel() }
+                pendingResumeAcks.clear()
                 activeIncomingItem?.let {
                     listener.onTransferUpdated(
                         it.copy(status = TransferStatus.FAILED, errorMsg = e.message)
@@ -401,13 +531,17 @@ class SocketTransportManager(
         }
     }
 
-    private data class SaveTarget(
-        val uri: Uri?,
-        val filePath: String?,
-        val outputStream: OutputStream
-    )
+    private fun buildFileKey(fileName: String, totalBytes: Long): String {
+        val raw = "${fileName}_$totalBytes"
+        val digest = MessageDigest.getInstance("MD5").digest(raw.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
+    }
 
-    private fun createSaveTarget(fileName: String, mimeType: String): SaveTarget {
+    private fun movePartToPublicDownload(
+        partFile: File,
+        fileName: String,
+        mimeType: String
+    ): Pair<Uri?, String?> {
         val safeName = fileName.replace(Regex("[\\\\/:*?\"<>|]"), "_")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val values = ContentValues().apply {
@@ -418,10 +552,20 @@ class SocketTransportManager(
             }
             val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
             if (uri != null) {
-                val out = context.contentResolver.openOutputStream(uri)
-                if (out != null) {
-                    return SaveTarget(uri = uri, filePath = null, outputStream = out)
+                context.contentResolver.openOutputStream(uri)?.use { rawOut ->
+                    BufferedOutputStream(rawOut, FILE_BUF_SIZE).use { out ->
+                        BufferedInputStream(FileInputStream(partFile), FILE_BUF_SIZE).use { input ->
+                            input.copyTo(out, IO_BUF_SIZE)
+                        }
+                    }
                 }
+                val doneValues = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
+                try {
+                    context.contentResolver.update(uri, doneValues, null, null)
+                } catch (_: Exception) {
+                }
+                partFile.delete()
+                return uri to null
             }
         }
 
@@ -431,24 +575,19 @@ class SocketTransportManager(
         if (targetFile.exists()) {
             targetFile = File(dir, "${System.currentTimeMillis()}_$safeName")
         }
-        return SaveTarget(uri = null, filePath = targetFile.absolutePath, outputStream = FileOutputStream(targetFile))
-    }
-
-    private fun finalizePendingMediaStore(uri: Uri?) {
-        if (uri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val values = ContentValues().apply {
-                put(MediaStore.Downloads.IS_PENDING, 0)
-            }
-            try {
-                context.contentResolver.update(uri, values, null, null)
-            } catch (_: Exception) {
-            }
+        if (!partFile.renameTo(targetFile)) {
+            partFile.copyTo(targetFile, overwrite = true)
+            partFile.delete()
         }
+        return null to targetFile.absolutePath
     }
 
     fun closeConnectionOnly() {
         readJob?.cancel()
         readJob = null
+        pendingResumeAcks.values.forEach { it.cancel() }
+        pendingResumeAcks.clear()
+        incomingMetas.clear()
         try {
             dataOut?.close()
         } catch (_: Exception) {
