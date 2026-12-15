@@ -14,6 +14,7 @@ import android.provider.Settings
 import android.text.format.Formatter
 import android.view.LayoutInflater
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -207,6 +208,16 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
         binding.rvTransfers.adapter = adapter
     }
 
+    private fun hideKeyboardAndScrollTop() {
+        binding.etMessage.clearFocus()
+        WindowInsetsControllerCompat(window, binding.etMessage).hide(WindowInsetsCompat.Type.ime())
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.hideSoftInputFromWindow(binding.etMessage.windowToken, 0)
+        binding.scrollMain.postDelayed({
+            binding.scrollMain.smoothScrollTo(0, 0)
+        }, 120)
+    }
+
     private fun setupListeners() {
         binding.btnConnectionAction.setOnClickListener {
             when {
@@ -233,6 +244,7 @@ class MainActivity : AppCompatActivity(), SocketTransportManager.Listener {
             val text = binding.etMessage.text?.toString()?.trim().orEmpty()
             if (text.isEmpty()) return@setOnClickListener
             binding.etMessage.setText("")
+            hideKeyboardAndScrollTop()
             enqueueOrSend(PendingSendItem.Text(text))
         }
 
