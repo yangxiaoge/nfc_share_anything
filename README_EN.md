@@ -75,7 +75,7 @@ An Android tap-to-share application built with **Native NFC (HCE + ReaderMode) +
 
 ## ⚖️ License, Copyright & Disclaimer
 
-* **License**: Released under the [MIT License](LICENSE).
-* **AI Collaboration Notice**: UI design concepts were assisted by **ChatGPT**, and application code was developed with **Antigravity**. All source files and vector assets in this repository are open-sourced under the MIT License.
+* **License**: Released under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) (MIT-style permissive terms for everyone except Anthropic, PBC and its affiliates).
+* **AI Collaboration Notice**: UI design concepts were assisted by **ChatGPT**, and application code was developed with **Antigravity**. All source files and vector assets in this repository are open-sourced under MITNC-1.0.
 * **Compliance & Usage Notice**: The APK extraction and file-sharing features are intended strictly for personal device migration, development testing, and technical learning. **Users must comply with all applicable copyright laws and third-party app licenses and must not use this tool for unauthorized software distribution.**
 * **Disclaimer**: Provided "AS IS" without warranty of any kind.
